@@ -1,8 +1,25 @@
+import os
 import logging
+from threading import Thread
+from http.server import HTTPServer, BaseHTTPRequestHandler
 from binance.client import Client
 from binance.exceptions import BinanceAPIException
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
+
+# ==========================================
+# 🌐 سيرفر وهمي لتشغيل البوت مجاناً على Render
+# ==========================================
+class HealthCheckHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot is alive!")
+
+def run_health_check_server():
+    port = int(os.environ.get("PORT", 8080))
+    server = HTTPServer(('0.0.0.0', port), HealthCheckHandler)
+    server.serve_forever()
 
 # ==========================================
 # ⚙️ المفاتيح والبيانات المحدثة
@@ -12,7 +29,6 @@ ALLOWED_CHAT_ID = 1744593779
 BINANCE_API_KEY = "lu1gibvDJfvXAQqjSQTpJu0tSSzlHQkmpDipKfonc5TgmMvWmiomg7qHy44PRDQI"
 BINANCE_SECRET_KEY = "3O6j7JH6wcC7llWOLmtGronUQgcCcBKIT3nXisdcwRj7ZdK8OY8L2UoJiaLWZ7fc"
 
-# إعداد التسجيل للأخطاء
 logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
 client = Client(BINANCE_API_KEY, BINANCE_SECRET_KEY)
 
@@ -153,6 +169,8 @@ async def close_all(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"❌ خطأ: {e}")
 
 if __name__ == '__main__':
+    Thread(target=run_health_check_server, daemon=True).start()
+
     app = ApplicationBuilder().token(TELEGRAM_BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("balance", balance))
